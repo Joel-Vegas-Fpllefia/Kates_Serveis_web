@@ -1,0 +1,76 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL") 
+}
+
+enum Role {
+  USER
+  EDITOR
+  ADMIN
+}
+
+model User {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  name      String?
+  password  String?   // Hash de la contraseña para Auth.js
+  role      Role      @default(USER)
+  comments  Comment[] // Relación unificada en inglés
+  bookings  Booking[] // ← Relación añadida para las reservas del usuario
+  createdAt DateTime  @default(now())
+}
+
+model CamperModel {
+  id          String    @id @default(cuid())
+  name        String
+  description String
+  pricePerDay Float
+  imageUrl    String?
+  comments    Comment[]
+  bookings    Booking[] // ← Relación añadida para ver qué reservas tiene cada vehículo
+  createdAt   DateTime  @default(now())
+}
+
+model Comment {
+  id            String      @id @default(cuid())
+  content       String
+  createdAt     DateTime    @default(now())
+  
+  // Relación con User
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  // Relación con CamperModel
+  camperModelId String
+  camperModel   CamperModel @relation(fields: [camperModelId], references: [id], onDelete: Cascade)
+}
+
+model ContactRequest {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model Booking {
+  id            String      @id @default(cuid())
+  startDate     DateTime
+  endDate       DateTime
+  totalPrice    Float
+  createdAt     DateTime    @default(now())
+
+  // Relación con User (Quién realiza la reserva)
+  userId        String
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Relación con CamperModel (Qué furgoneta se reserva)
+  camperModelId String
+  camperModel   CamperModel @relation(fields: [camperModelId], references: [id], onDelete: Cascade)
+}
